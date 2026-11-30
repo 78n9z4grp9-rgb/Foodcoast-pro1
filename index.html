@@ -26,7 +26,7 @@
 <section class="panel" id="monthlyFinance"><h2>תשלומים לספקים ופוד־קוסט חודשי</h2><p class="muted">הסכום לתשלום מחושב מחשבוניות שלא שולמו, לפי חודש החשבונית. תעודות משלוח מוצגות בדוח הספקים אך אינן יוצרות חוב נוסף.</p><div class="dash-controls"><div><label for="financeMonth">חודש לדוח</label><input id="financeMonth" type="month"></div></div><h3>ספקים — חובות ומגמות</h3><p><b>סה״כ לתשלום בחודש: <span id="financeDue">₪0</span></b></p><div class="dash-table"><table><thead><tr><th>ספק</th><th>לתשלום בחודש</th><th>חשבוניות בחודש</th><th>חודש קודם (כל החשבוניות)</th><th>שינוי ברכישות</th><th>מגמה 6 חודשים</th></tr></thead><tbody id="financeSuppliers"></tbody></table></div><p class="dash-note">הגרף הקטן מציג סכומי חשבוניות בכל חודש, גם אם שולמו. תשלומים שטרם שולמו מחושבים בנפרד. מסמכים שטרם אושרו אינם נכללים.</p><div class="fc-panel"><h3>הזנת מכירות חודשיות — ללא מע״מ</h3><div class="grid"><div><label for="monthlyRevenue">מכירות החודש (₪)</label><input id="monthlyRevenue" type="number" min="0" step="0.01" placeholder="לדוגמה: 120000"></div><div><button id="saveMonthlyRevenue" type="button">שמור מכירות חודשיות</button></div></div><p class="fc-status" id="revenueStatus"></p><div class="stats fc-kpis"><div class="stat">מכירות ללא מע״מ<b id="fcRevenue">—</b></div><div class="stat">רכישות מזון וניקיון (מדד משוער)<b id="fcPurchases">—</b></div><div class="stat">יחס רכישות מזון וניקיון למכירות<b id="fcPercent">—</b></div></div><p class="muted">זהו מדד משוער לרכישות מזון וניקיון ביחד ביחס למכירות ללא מע״מ. כרגע הוא כולל את כלל החשבוניות הכספיות המאושרות, ללא תעודות משלוח ועותקים כפולים, ולכן עשוי לכלול גם הוצאות אחרות. פוד־קוסט מדויק דורש סיווג פריטים, מלאי פתיחה וסגירה וחשבוניות מלאות.</p></div></section>
 <section class="panel" id="costPanel"><h2>עלות סחורה ומסמכים</h2><div class="stats"><div class="stat">עלות מתעודות משלוח<b id="deliveryCost">₪0</b></div><div class="stat">תעודות משלוח שנותחו<b id="deliveryCount">0</b></div><div class="stat">מוצרים שנקלטו<b id="itemCount">0</b></div></div><p id="matchSummary" class="muted" aria-live="polite"></p><p class="muted" id="costNote">טוען נתוני סחורה...</p><div class="scroll"><table><thead><tr><th>מסמך</th><th>ספק שזוהה</th><th>תאריך</th><th>מוצרים</th><th>עלות שורות</th><th>מצב</th><th>התאמה לחשבונית</th></tr></thead><tbody id="costRows"></tbody></table></div><p class="review-note">עלות הסחורה מתעודות משלוח מוצגת בנפרד מחובות לספקים. אין לחבר את שני הסכומים: אותה סחורה עלולה להופיע בהמשך גם בחשבונית. ניתן לקשר תעודת משלוח לחשבונית לאחר בדיקה. הקישור אינו משנה חיובים או סכומי עלות.</p></section>
 <div id="appMsg" role="status" aria-live="polite"></div>
-<section class="panel"><h2>קליטת חשבוניות, קבלות ותעודות משלוח</h2><div class="auto-panel"><h3>העלאה חכמה — תמונה אחת או כמה תמונות ביחד</h3><p>כל תמונה או PDF ייקלטו כמסמך נפרד. המערכת תנסה לזהות ספק, תאריך, סוג מסמך, פריטים, כמויות ומחירים. ניתן לבדוק ולתקן את הזיהוי לפני אישור.</p><div class="grid"><div><label for="quickFile">בחר תמונות או קובצי PDF (אפשר כמה ביחד)</label><input id="quickFile" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"></div><div><label for="quickDocType">סוג המסמכים בהעלאה</label><select id="quickDocType"><option value="auto">זיהוי אוטומטי</option><option value="delivery_note">תעודות משלוח</option></select></div></div><p><button type="button" id="quickBtn">העלה ונתח מסמכים</button></p><p class="muted">עד 10MB לקובץ, עד 20 מסמכים בפעולה אחת. בהעלאה מרובה כל מסמך יישמר וינותח בנפרד כטיוטה; אפשר לפתוח ולתקן כל מסמך מהרשימה. תעודות משלוח אינן יוצרות חוב נוסף.</p><div id="batchResults" class="batch-results" style="display:none" aria-live="polite"></div></div><h3>קליטה ידנית (לפי הצורך)</h3><form id="invoiceForm"><div class="grid">
+<section class="panel"><h2>קליטת חשבוניות, קבלות ותעודות משלוח</h2><div class="auto-panel"><h3>העלאה חכמה — תמונה אחת או כמה תמונות ביחד</h3><p>כל תמונה או PDF ייקלטו כמסמך נפרד. המערכת תנסה לזהות ספק, תאריך, סוג מסמך, פריטים, כמויות ומחירים. ניתן לבדוק ולתקן את הזיהוי לפני אישור.</p><div class="grid"><div><label for="quickFile">בחר תמונות או קובצי PDF (אפשר כמה ביחד)</label><input id="quickFile" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"></div><div><label for="quickDocType">סוג המסמכים בהעלאה</label><select id="quickDocType"><option value="auto">זיהוי אוטומטי</option><option value="delivery_note">תעודות משלוח</option></select></div><div><label for="quickPayment">סטטוס תשלום למסמכים בהעלאה</label><select id="quickPayment"><option value="unpaid">לא שולם</option><option value="paid">שולם</option></select></div></div><p><button type="button" id="quickBtn">העלה ונתח מסמכים</button></p><p class="muted">עד 10MB לקובץ, עד 20 מסמכים בפעולה אחת. בהעלאה מרובה כל מסמך יישמר וינותח בנפרד כטיוטה; אפשר לפתוח ולתקן כל מסמך מהרשימה. תעודות משלוח אינן יוצרות חוב נוסף.</p><div id="batchResults" class="batch-results" style="display:none" aria-live="polite"></div></div><h3>קליטה ידנית (לפי הצורך)</h3><form id="invoiceForm"><div class="grid">
 <div><label for="supplier">שם ספק</label><input id="supplier" required></div>
 <div><label for="invoiceNumber">מספר חשבונית</label><input id="invoiceNumber" required></div>
 <div><label for="amount">סכום בשקלים</label><input id="amount" type="number" min="0" step="0.01" required></div>
@@ -495,6 +495,7 @@ function showAnalysis(result,invoice){
  typeSelect.value=lastAnalysis.document_type||'other';
  typeSelect.addEventListener('change',()=>{lastAnalysis.document_type=typeSelect.value;const approve=$('approveAnalysis');if(approve)approve.disabled=!['invoice','tax_invoice','receipt','tax_invoice_receipt'].includes(typeSelect.value)||duplicateForReview==='unverified'||Array.isArray(duplicateForReview)&&duplicateForReview.length>0;void updateDuplicateReview()});
  typeBox.append(typeLabel,typeSelect);review.append(typeBox);
+ const paymentBox=document.createElement('div');const paymentLabel=document.createElement('label');paymentLabel.textContent='סטטוס תשלום';paymentLabel.htmlFor='reviewPayment';const paymentSelect=document.createElement('select');paymentSelect.id='reviewPayment';paymentSelect.className='review-input';for(const [value,label] of [['unpaid','לא שולם'],['paid','שולם']]){const option=document.createElement('option');option.value=value;option.textContent=label;paymentSelect.append(option)}paymentSelect.value=['paid','שולם'].includes(String(invoice.status).toLowerCase())?'paid':'unpaid';paymentBox.append(paymentLabel,paymentSelect);review.append(paymentBox);const syncPayment=()=>{paymentBox.hidden=typeSelect.value==='delivery_note';paymentSelect.disabled=paymentBox.hidden};typeSelect.addEventListener('change',syncPayment);syncPayment();
  for(const [key,label,type] of reviewFields){const box=document.createElement('div');const lab=document.createElement('label');lab.textContent=label;const inp=document.createElement('input');inp.type=type;inp.className='review-input';if(type==='number'){inp.step='0.01';inp.min='0'}inp.value=key==='document_date'?(lastAnalysis.document_date||''):(data[key]??'');inp.addEventListener('input',()=>{lastAnalysis[key]=inp.value===''?null:(type==='number'?Number(inp.value):inp.value);if(key==='document_date'){const checked=normalizeInvoiceDate(inp.value);lastAnalysis._dateReviewRequired=Boolean(checked.warning);lastAnalysis._dateReviewWarning=checked.warning;const warning=$('dateReviewWarning');if(warning)warning.textContent=checked.warning||'✓ התאריך נבדק ידנית';}if(['supplier_name','document_number'].includes(key))void updateDuplicateReview()});box.append(lab,inp);review.append(box)}section.append(review);
  const dateWarning=document.createElement('p');dateWarning.id='dateReviewWarning';dateWarning.className='review-note';dateWarning.textContent=lastAnalysis._dateReviewWarning||'תאריך החשבונית זוהה בפורמט תקין. יש לוודא מול המקור.';section.append(dateWarning);
  const items=Array.isArray(data.items)?data.items:[];
@@ -534,6 +535,8 @@ async function persistAnalysis(approve,button){
  }
  button.disabled=true;const old=button.textContent;button.textContent='שומר...';
  try{const result=await api('/rest/v1/rpc/save_invoice_analysis',{method:'POST',body:{p_invoice_id:lastInvoice.id,p_extracted:Object.fromEntries(Object.entries(lastAnalysis).filter(([k])=>!k.startsWith('_dateReview'))),p_approve:approve}});
+ const paymentControl=$('reviewPayment');
+ if(paymentControl&&!paymentControl.disabled){const status=paymentControl.value;const rows=await api('/rest/v1/invoices?id=eq.'+encodeURIComponent(lastInvoice.id)+'&business_id=eq.'+encodeURIComponent(businessId)+'&select=id,status',{method:'PATCH',headers:{Prefer:'return=representation'},body:{status}});if(!Array.isArray(rows)||!rows.some(row=>row.id===lastInvoice.id&&row.status===status))throw Error('סטטוס התשלום לא נשמר');}
  $('reviewState').textContent=(approve?'החשבונית אושרה והסכומים עודכנו. ':'הנתונים נשמרו כטיוטה. ')+'נשמרו '+result.items_saved+' שורות.';
  await refresh();
  // Close the review only after a successful save, without altering persistence or duplicate checks.
@@ -577,7 +580,7 @@ async function analyzeInvoice(invoice,button){
  finally{button.disabled=false;button.textContent=oldText}
 }
 async function quickUpload(){
- const button=$('quickBtn'),files=[...$('quickFile').files],forcedType=$('quickDocType').value;
+ const button=$('quickBtn'),files=[...$('quickFile').files],forcedType=$('quickDocType').value,payment=$('quickPayment').value;
  if(!files.length){msg('appMsg','בחר תמונה אחת או יותר, או PDF');return}
  if(files.length>20){msg('appMsg','אפשר להעלות עד 20 מסמכים בפעולה אחת');return}
  try{files.forEach(validateFile)}catch(e){msg('appMsg',e.message);return}
@@ -586,7 +589,7 @@ async function quickUpload(){
  const heading=document.createElement('strong');heading.textContent='מצב העלאה: 0 מתוך '+files.length;results.append(heading);
  const list=document.createElement('ul');results.append(list);
  const entries=files.map(file=>{const li=document.createElement('li');li.className='batch-wait';li.textContent=file.name+' — ממתין';list.append(li);return li});
- button.disabled=true;$('quickFile').disabled=true;$('quickDocType').disabled=true;
+ button.disabled=true;$('quickFile').disabled=true;$('quickDocType').disabled=true;$('quickPayment').disabled=true;
  let savedCount=0,analyzedCount=0;
  for(const [index,file] of files.entries()){
   let path='',saved=false;
@@ -594,7 +597,7 @@ async function quickUpload(){
   try{
    path=await uploadInvoiceFile(file);
    const placeholder='לבדיקה-'+Date.now()+'-'+(index+1)+'-'+crypto.randomUUID().slice(0,8);
-   const rows=await api('/rest/v1/invoices',{method:'POST',body:{business_id:businessId,supplier_name:'ממתין לזיהוי',invoice_number:placeholder,amount:0,invoice_date:localDate(),status:'unpaid',file_path:path}});
+   const rows=await api('/rest/v1/invoices',{method:'POST',body:{business_id:businessId,supplier_name:'ממתין לזיהוי',invoice_number:placeholder,amount:0,invoice_date:localDate(),status:payment,file_path:path}});
    const invoice=Array.isArray(rows)?rows[0]:null;
    if(!invoice?.id)throw Error('הקובץ הועלה, אך לא התקבל מזהה מסמך');
    saved=true;savedCount++;
@@ -607,7 +610,7 @@ async function quickUpload(){
   heading.textContent='מצב העלאה: '+(index+1)+' מתוך '+files.length;
  }
  $('quickFile').value='';
- button.disabled=false;$('quickFile').disabled=false;$('quickDocType').disabled=false;
+ button.disabled=false;$('quickFile').disabled=false;$('quickDocType').disabled=false;$('quickPayment').disabled=false;
  await refresh();
  if(batch){msg('appMsg','העלאה הסתיימה: '+savedCount+' מסמכים נשמרו, '+analyzedCount+' נותחו. כל קובץ הוא מסמך נפרד.'+(savedCount!==analyzedCount?' בדוק את השגיאות ברשימה.':''),analyzedCount===files.length)}
  else if(!savedCount)msg('appMsg','העלאת המסמך נכשלה. בדוק את פירוט השגיאה למטה.');
