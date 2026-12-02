@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoodCost Pro | דיווח פחת</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172b45;font-family:Arial,sans-serif}
+header{background:#102b49;color:white;padding:22px;text-align:center}
+main{max-width:600px;margin:auto;padding:16px}
+h1{font-size:24px}
+.card{background:white;border-radius:14px;padding:18px;margin-bottom:14px}
+label{display:block;margin:12px 0 6px}
+input{width:100%;padding:12px;border:1px solid #ccd5df;border-radius:8px;font-size:17px}
+.product{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #eee}
+.controls{display:flex;align-items:center;gap:8px}
+.controls input{width:65px;text-align:center}
+button{border:0;border-radius:8px;padding:12px;cursor:pointer;font-size:18px}
+.controls button{background:#e8eef5;color:#102b49;width:42px}
+#save{width:100%;background:#16845b;color:white;font-weight:bold}
+button:disabled{opacity:.5}
+#status{text-align:center;padding:12px}
+</style>
+</head>
+<body>
+<header>
+<strong>FoodCost Pro</strong>
+<h1>דיווח פחת יומי</h1>
+</header>
+<main>
+<div class="card">
+<label for="manager">שם מנהל משמרת</label>
+<input id="manager" placeholder="הכנס שם">
+<label for="date">תאריך הדיווח</label>
+<input id="date" type="date">
+</div>
+<div class="card">
+<h2>מוצרים שנשארו</h2>
+<p>הזן כמות ביחידות</p>
+<div id="products">טוען מוצרים...</div>
+</div>
+<div class="card">
+<p>סה״כ יחידות: <strong id="total">0</strong></p>
+<button id="save" disabled>שליחת דיווח</button>
+<div id="status" role="status"></div>
+</div>
+</main>
+<script>
+const BASE='https://zblsihcenybvwbgatkjs.supabase.co';
+const KEY='sb_publishable_N0yKwMOvgDVGhm81deH4VA_pC0uKFcx';
+const token=new URLSearchParams(location.search).get('token');
+const $=id=>document.getElementById(id);
+const rows=[];
+const now=new Date();
+$('date').value=[
+now.getFullYear(),
+String(now.getMonth()+1).padStart(2,'0'),
+String(now.getDate()).padStart(2,'0')
+].join('-');
+
+async function rpc(name,data){
+ const r=await fetch(BASE+'/rest/v1/rpc/'+name,{
+ method:'POST',
+ headers:{apikey:KEY,'Content-Type':'application/json'},
+ body:JSON.stringify(data)
+ });
+ if(!r.ok)throw new Error('הפעולה נכשלה');
+ return r.json();
+}
+
+function total(){
+ $('total').textContent=rows.reduce(
+ (s,r)=>s+(Number(r.input.value)||0),0);
+}
+
+async function load(){
+ try{
+ if(!token)throw new Error();
+ const products=await rpc('waste_get_products',{p_token:token});
+ $('products').textContent='';
+ if(!products.length)throw new Error();
+ products.forEach(p=>{
+ const row=document.createElement('div');
+ row.className='product';
+ const name=document.createElement('strong');
+ name.textContent=p.name;
+ const controls=document.createElement('div');
+ controls.className='controls';
+ const input=document.createElement('input');
+ input.type='number';
+ input.min='0';
+ input.step='1';
+ input.value='0';
+ input.setAttribute('aria-label',p.name);
+ const minus=document.createElement('button');
+ minus.textContent='−';
+ const plus=document.createElement('button');
+ plus.textContent='+';
+ minus.onclick=()=>{
+ input.value=Math.max(0,(Number(input.value)||0)-1);
+ total();
+ };
+ plus.onclick=()=>{
+ input.value=(Number(input.value)||0)+1;
+ total();
+ };
+ input.oninput=total;
+ controls.append(minus,input,plus);
+ row.append(name,controls);
+ $('products').append(row);
+ rows.push({product_id:p.product_id,input});
+ });
+ $('save').disabled=false;
+ }catch(e){
+ $('products').textContent='לא ניתן לטעון מוצרים. יש לבדוק את הקישור.';
+ }
+}
+
+$('save').onclick=async()=>{
+ const manager=$('manager').value.trim();
+ const date=$('date').value;
+ if(!manager||!date){
+ $('status').textContent='יש להזין שם ותאריך';
+ return;
+ }
+ const items=rows.map(r=>({
+ product_id:r.product_id,
+ quantity:Number(r.input.value)
+ }));
+ if(items.some(i=>!Number.isSafeInteger(i.quantity)||i.quantity<0)){
+ $('status').textContent='יש להזין כמויות תקינות';
+ return;
+ }
+ const selected=items.filter(i=>i.quantity>0);
+ if(!selected.length){
+ $('status').textContent='יש להזין לפחות מוצר אחד';
+ return;
+ }
+ if(!confirm('לשלוח את דיווח הפחת?'))return;
+ $('save').disabled=true;
+ $('status').textContent='שולח דיווח...';
+ try{
+ await rpc('waste_save_report',{
+ p_token:token,
+ p_report_date:date,
+ p_manager_name:manager,
+ p_items:selected
+ });
+ $('status').textContent='✓ הדיווח נשמר בהצלחה';
+ rows.forEach(r=>r.input.disabled=true);
+ document.querySelectorAll('.controls button').forEach(b=>b.disabled=true);
+ }catch(e){
+ $('status').textContent='הדיווח לא אושר. יש לבדוק לפני שליחה חוזרת.';
+ }
+};
+load();
+</script>
+</body>
+</html>
