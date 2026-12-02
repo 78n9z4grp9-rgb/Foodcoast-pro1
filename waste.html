@@ -53,12 +53,11 @@ const KEY='sb_publishable_N0yKwMOvgDVGhm81deH4VA_pC0uKFcx';
 const token=new URLSearchParams(location.search).get('token');
 const $=id=>document.getElementById(id);
 const rows=[];
-const now=new Date();
-$('date').value=[
-now.getFullYear(),
-String(now.getMonth()+1).padStart(2,'0'),
-String(now.getDate()).padStart(2,'0')
-].join('-');
+const israelDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+let day=israelDay(),saving=false,loaded=false;
+$('date').value=day;$('date').readOnly=true;
+function resetDay(){const next=israelDay();if(next===day||saving)return;day=next;$('date').value=day;$('manager').value='';rows.forEach(r=>{r.input.value='0';r.input.disabled=false});document.querySelectorAll('.controls button').forEach(b=>b.disabled=false);$('save').disabled=!loaded;$('status').textContent='';total();}
+setInterval(resetDay,1000);document.addEventListener('visibilitychange',resetDay);window.addEventListener('focus',resetDay);
 
 async function rpc(name,data){
  const r=await fetch(BASE+'/rest/v1/rpc/'+name,{
@@ -112,13 +111,14 @@ async function load(){
  $('products').append(row);
  rows.push({product_id:p.product_id,input});
  });
- $('save').disabled=false;
+ loaded=true;$('save').disabled=false;
  }catch(e){
  $('products').textContent='לא ניתן לטעון מוצרים. יש לבדוק את הקישור.';
  }
 }
 
 $('save').onclick=async()=>{
+ resetDay();if(saving||$('save').disabled)return;
  const manager=$('manager').value.trim();
  const date=$('date').value;
  if(!manager||!date){
@@ -139,7 +139,7 @@ $('save').onclick=async()=>{
  return;
  }
  if(!confirm('לשלוח את דיווח הפחת?'))return;
- $('save').disabled=true;
+ saving=true;$('save').disabled=true;
  $('status').textContent='שולח דיווח...';
  try{
  await rpc('waste_save_report',{
@@ -153,7 +153,7 @@ $('save').onclick=async()=>{
  document.querySelectorAll('.controls button').forEach(b=>b.disabled=true);
  }catch(e){
  $('status').textContent='הדיווח לא אושר. יש לבדוק לפני שליחה חוזרת.';
- }
+ }finally{saving=false;resetDay();}
 };
 load();
 </script>
