@@ -102,7 +102,8 @@ function render(){
  const analysisMap=new Map(analyses.map(a=>[a.invoice_id,a]));
  const displaySupplier=x=>{const a=analysisMap.get(x.id),value=String(a?.extracted?.supplier_name||'').trim();return value||field(x,['supplier_name','supplier','supplier_id'])};
  const displayNumber=x=>{const a=analysisMap.get(x.id),number=String(a?.extracted?.document_number||'').trim();return number||field(x,['invoice_number','number'])};
- const filtered=invoices.filter(x=>String(displaySupplier(x)).toLowerCase().includes(q)||String(displayNumber(x)).toLowerCase().includes(q));
+ const documentMonth=$('summaryMonth').value||localDate().slice(0,7);
+ const filtered=invoices.filter(x=>String(analysisMap.get(x.id)?.extracted?.document_date||field(x,['invoice_date','date','created_at'])).slice(0,7)===documentMonth&&(String(displaySupplier(x)).toLowerCase().includes(q)||String(displayNumber(x)).toLowerCase().includes(q)));
  const financial=invoices.filter(x=>!duplicateIds.has(x.id)&&financialInvoice(x,analysisMap));
  const key=$('summaryMonth').value||localDate().slice(0,7), monthly=financial.filter(x=>financialMonth(x,analysisMap)===key); $('total').textContent=monthly.length;
  $('sum').textContent=money(monthly.reduce((s,x)=>s+Number(field(x,['amount','total_amount','total'])||0),0));
