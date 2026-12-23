@@ -102,8 +102,7 @@ function render(){
  const analysisMap=new Map(analyses.map(a=>[a.invoice_id,a]));
  const displaySupplier=x=>{const a=analysisMap.get(x.id),value=String(a?.extracted?.supplier_name||'').trim();return value||field(x,['supplier_name','supplier','supplier_id'])};
  const displayNumber=x=>{const a=analysisMap.get(x.id),number=String(a?.extracted?.document_number||'').trim();return number||field(x,['invoice_number','number'])};
- const documentMonth=$('summaryMonth').value||localDate().slice(0,7);
- const filtered=invoices.filter(x=>String(analysisMap.get(x.id)?.extracted?.document_date||field(x,['invoice_date','date','created_at'])).slice(0,7)===documentMonth&&(String(displaySupplier(x)).toLowerCase().includes(q)||String(displayNumber(x)).toLowerCase().includes(q)));
+ const filtered=invoices.filter(x=>String(displaySupplier(x)).toLowerCase().includes(q)||String(displayNumber(x)).toLowerCase().includes(q));
  const financial=invoices.filter(x=>!duplicateIds.has(x.id)&&financialInvoice(x,analysisMap));
  const key=$('summaryMonth').value||localDate().slice(0,7), monthly=financial.filter(x=>financialMonth(x,analysisMap)===key); $('total').textContent=monthly.length;
  $('sum').textContent=money(monthly.reduce((s,x)=>s+Number(field(x,['amount','total_amount','total'])||0),0));
@@ -143,7 +142,7 @@ function render(){
   if(x.file_path){
    const aiButton=document.createElement('button');aiButton.type='button';aiButton.className='file-button';
    const saved=analysis&&analysis.extracted&&typeof analysis.extracted==='object';
-   aiButton.textContent=saved?'בדוק / תקן זיהוי':'נתח באמצעות AI';
+   aiButton.textContent=saved?(analysis.reviewed?'ערוך מסמך':'אשר מסמך'):'זהה ואשר';
    aiButton.addEventListener('click',()=>saved?showAnalysis({extracted:{...analysis.extracted,document_type:analysis.document_type||analysis.extracted.document_type}},x):analyzeInvoice(x,aiButton));aiTd.append(aiButton);
   }else{aiTd.textContent='נדרש קובץ';aiTd.className='muted'}
   tr.append(aiTd);$('rows').append(tr);
@@ -501,12 +500,11 @@ function showAnalysis(result,invoice){
  lastAnalysis._dateReviewRequired=Boolean(parsedDate.warning);
  lastAnalysis._dateReviewWarning=parsedDate.warning;
  const section=document.createElement('section');section.className='panel';section.id='analysisResult';
- const title=document.createElement('h3');title.className='result-title';title.textContent='תוצאות זיהוי — '+String(invoice.invoice_number||'מסמך חדש');section.append(title);
+ const title=document.createElement('h3');title.className='result-title';title.textContent='אישור מסמך';section.append(title);
  const grid=document.createElement('div');grid.className='result-grid';
  const typeNames={invoice:'חשבונית',delivery_note:'תעודת משלוח',receipt:'קבלה',credit_note:'זיכוי',other:'מסמך אחר'};
  const amount=v=>v===null||v===undefined||v===''?'לא זוהה':money(v);
  for(const [k,v] of [['סוג מסמך',typeNames[data.document_type]||data.document_type],['ספק',data.supplier_name],['מספר מסמך',data.document_number],['תאריך',lastAnalysis.document_date||'דורש תיקון'],['סכום לפני מע״מ',amount(data.subtotal)],['מע״מ',amount(data.vat_amount)],['סה״כ במסמך',amount(data.total_amount)]])grid.append(resultCell(k,v));
- section.append(grid);
  const review=document.createElement('div');review.className='grid';
  const reviewFields=[['supplier_name','שם ספק','text'],['document_number','מספר מסמך','text'],['document_date','תאריך','date'],['total_amount','סכום כולל','number']];
  const typeBox=document.createElement('div');const typeLabel=document.createElement('label');typeLabel.textContent='סוג המסמך';
@@ -520,22 +518,22 @@ function showAnalysis(result,invoice){
  for(const [key,label,type] of reviewFields){const box=document.createElement('div');const lab=document.createElement('label');lab.textContent=label;const inp=document.createElement('input');inp.type=type;inp.className='review-input';if(type==='number'){inp.step='0.01';inp.min='0'}inp.value=key==='document_date'?(lastAnalysis.document_date||''):(data[key]??'');inp.addEventListener('input',()=>{lastAnalysis[key]=inp.value===''?null:(type==='number'?Number(inp.value):inp.value);if(key==='document_date'){const checked=normalizeInvoiceDate(inp.value);lastAnalysis._dateReviewRequired=Boolean(checked.warning);lastAnalysis._dateReviewWarning=checked.warning;const warning=$('dateReviewWarning');if(warning)warning.textContent=checked.warning||'✓ התאריך נבדק ידנית';}if(['supplier_name','document_number'].includes(key))void updateDuplicateReview()});box.append(lab,inp);review.append(box)}section.append(review);
  const dateWarning=document.createElement('p');dateWarning.id='dateReviewWarning';dateWarning.className='review-note';dateWarning.textContent=lastAnalysis._dateReviewWarning||'תאריך החשבונית זוהה בפורמט תקין. יש לוודא מול המקור.';section.append(dateWarning);
  const items=Array.isArray(data.items)?data.items:[];
- const heading=document.createElement('h3');heading.textContent='מוצרים שזוהו ('+items.length+')';section.append(heading);
+ const details=document.createElement('details');const heading=document.createElement('summary');heading.textContent='פירוט מוצרים ('+items.length+') — אופציונלי';details.append(heading);section.append(details);
  if(items.length){const wrap=document.createElement('div');wrap.className='result-wrap';const table=document.createElement('table');const head=document.createElement('thead');const tr=document.createElement('tr');for(const label of ['מוצר','מק״ט','כמות','מחיר יחידה','סה״כ שורה']){const th=document.createElement('th');th.textContent=label;tr.append(th)}head.append(tr);table.append(head);const body=document.createElement('tbody');let calculated=0,complete=0;
  for(const [index,item] of items.entries()){const row=document.createElement('tr');const qty=item.quantity,unit=item.unit_price,line=item.line_total;let lineValue=line;
  if((lineValue===null||lineValue===undefined)&&Number.isFinite(Number(qty))&&Number.isFinite(Number(unit))&&qty!==null&&unit!==null)lineValue=Number(qty)*Number(unit);
  if(lineValue!==null&&lineValue!==undefined&&lineValue!==''){calculated+=Number(lineValue)||0;complete++}
- for(const [key,type] of [['description','text'],['sku','text'],['quantity','number'],['unit_price','number'],['line_total','number']]){const td=document.createElement('td');const inp=document.createElement('input');inp.className='review-input';inp.type=type;inp.value=item[key]??'';if(type==='number')inp.step='any';inp.addEventListener('input',()=>{lastAnalysis.items[index][key]=inp.value===''?null:(type==='number'?Number(inp.value):inp.value)});td.append(inp);row.append(td)}body.append(row)}table.append(body);wrap.append(table);section.append(wrap);
- const note=document.createElement('p');note.className='result-note';note.textContent='סכום שורות שחושב: '+money(calculated)+(complete<items.length?' (חלק מהשורות חסרות נתונים)':'')+'. יש לוודא התאמה לסכום המסמך; מחירי יחידה אינם בהכרח כוללים מע״מ.';section.append(note);
- }else{const p=document.createElement('p');p.textContent='לא זוהו פריטי מוצרים במסמך.';section.append(p)}
+ for(const [key,type] of [['description','text'],['sku','text'],['quantity','number'],['unit_price','number'],['line_total','number']]){const td=document.createElement('td');const inp=document.createElement('input');inp.className='review-input';inp.type=type;inp.value=item[key]??'';if(type==='number')inp.step='any';inp.addEventListener('input',()=>{lastAnalysis.items[index][key]=inp.value===''?null:(type==='number'?Number(inp.value):inp.value)});td.append(inp);row.append(td)}body.append(row)}table.append(body);wrap.append(table);details.append(wrap);
+ const note=document.createElement('p');note.className='result-note';note.textContent='סכום שורות שחושב: '+money(calculated)+(complete<items.length?' (חלק מהשורות חסרות נתונים)':'')+'. יש לוודא התאמה לסכום המסמך; מחירי יחידה אינם בהכרח כוללים מע״מ.';details.append(note);
+ }else{const p=document.createElement('p');p.textContent='לא זוהו פריטי מוצרים במסמך.';details.append(p)}
  const warnings=[...(Array.isArray(data.warnings)?data.warnings:[]),...(Array.isArray(result?.warnings)?result.warnings:[])];
  if(data.is_complete_document===false||result?.requires_review||warnings.length){const warn=document.createElement('div');warn.className='result-warning';warn.textContent='נדרשת בדיקה: '+(warnings.join(' • ')||'המסמך לא זוהה במלואו.');section.append(warn)}
- const note=document.createElement('p');note.className='review-note';note.textContent='הנתונים המזוהים נשמרים כטיוטה. בדוק את השורות ותקן טעויות לפני אישור. תעודת משלוח לא תעדכן סכומים כספיים כדי למנוע ספירה כפולה.';section.append(note);
+ const note=document.createElement('p');note.className='review-note';note.textContent='בדוק את פרטי המסמך ולחץ אישור. תעודת משלוח נשמרת ללא חיוב כספי.';section.append(note);
  const duplicateWarning=document.createElement('div');duplicateWarning.id='duplicateReview';duplicateWarning.className='result-note';section.append(duplicateWarning);
   const actions=document.createElement('div');actions.className='review-actions';
  const save=document.createElement('button');save.textContent='שמור תיקונים';save.onclick=()=>persistAnalysis(false,save);
- const approve=document.createElement('button');approve.id='approveAnalysis';approve.textContent='אשר חשבונית ועדכן סכומים';approve.disabled=!['invoice','tax_invoice','receipt','tax_invoice_receipt'].includes(data.document_type);approve.onclick=()=>persistAnalysis(true,approve);
- actions.append(save,approve);section.append(actions);
+ const approve=document.createElement('button');approve.id='approveAnalysis';approve.textContent='אשר ושמור חשבונית';approve.disabled=!['invoice','tax_invoice','receipt','tax_invoice_receipt'].includes(data.document_type);approve.onclick=()=>persistAnalysis(true,approve);
+ actions.append(approve);if(!['invoice','tax_invoice','receipt','tax_invoice_receipt'].includes(data.document_type))actions.append(save);else {save.hidden=true;actions.append(save);};typeSelect.addEventListener('change',()=>{save.hidden=['invoice','tax_invoice','receipt','tax_invoice_receipt'].includes(typeSelect.value)});section.append(actions);
  const state=document.createElement('p');state.id='reviewState';state.className='muted';section.append(state);
  $('appMsg').replaceChildren(section);section.scrollIntoView({behavior:'smooth',block:'start'});void updateDuplicateReview();
 }
@@ -550,6 +548,7 @@ async function persistAnalysis(approve,button){
  if(!checkedDate.warning)lastAnalysis.document_date=checkedDate.value;
  else lastAnalysis.document_date=null;
  if(approve){
+  if(!String(lastAnalysis.supplier_name||'').trim()||!String(lastAnalysis.document_number||'').trim()||lastAnalysis.total_amount===null||lastAnalysis.total_amount===undefined||lastAnalysis.total_amount===''||!Number.isFinite(Number(lastAnalysis.total_amount))||Number(lastAnalysis.total_amount)<0){$('reviewState').textContent='יש להשלים ספק, מספר מסמך וסכום תקין לפני אישור.';return;}
   if(!['invoice','tax_invoice','receipt','tax_invoice_receipt'].includes(lastAnalysis.document_type)){msg('appMsg','לא ניתן לאשר תעודת משלוח כסכום חשבונית.');return;}
   try{const matches=await findDocumentDuplicates(lastAnalysis,lastInvoice.id);if(matches.length){msg('appMsg','המסמך כבר קיים במערכת. אישור נוסף נחסם כדי למנוע כפילות.');await updateDuplicateReview();return;}}
   catch(e){msg('appMsg','לא ניתן לוודא שאין כפילות ולכן האישור נחסם: '+e.message);return;}
@@ -581,12 +580,11 @@ async function runAnalysis(invoice,{showReview=true,forcedType='auto'}={}){
  const extracted=extractAnalysisData(result);
  if(forcedType==='delivery_note')extracted.document_type='delivery_note';
  if(showReview){
+  const checked=normalizeInvoiceDate(extracted.document_date);
+  const draft={...extracted,document_date:checked.warning?null:checked.value};
+  await api('/rest/v1/rpc/save_invoice_analysis',{method:'POST',body:{p_invoice_id:invoice.id,p_extracted:draft,p_approve:false}});
   showAnalysis({...result,extracted},invoice);
-  try{
-   const saved=Object.fromEntries(Object.entries(lastAnalysis).filter(([k])=>!k.startsWith('_dateReview')));
-   await api('/rest/v1/rpc/save_invoice_analysis',{method:'POST',body:{p_invoice_id:invoice.id,p_extracted:saved,p_approve:false}});
-   const state=$('reviewState');if(state)state.textContent='✓ זוהו ונשמרו '+(lastAnalysis.items?.length||0)+' שורות כטיוטה. ניתן לתקן ולאשר.';
-  }catch(e){const state=$('reviewState');if(state)state.textContent='הזיהוי הצליח, אבל שמירת הפריטים נכשלה: '+e.message;throw Error('שמירת טיוטת הזיהוי נכשלה: '+e.message)}
+
  }else{
   const checked=normalizeInvoiceDate(extracted.document_date);
   extracted.document_date=checked.value||null;
@@ -635,7 +633,7 @@ async function quickUpload(){
  await refresh();
  if(batch){msg('appMsg','העלאה הסתיימה: '+savedCount+' מסמכים נשמרו, '+analyzedCount+' נותחו. כל קובץ הוא מסמך נפרד.'+(savedCount!==analyzedCount?' בדוק את השגיאות ברשימה.':''),analyzedCount===files.length)}
  else if(!savedCount)msg('appMsg','העלאת המסמך נכשלה. בדוק את פירוט השגיאה למטה.');
- else if(!analyzedCount)msg('appMsg','המסמך נשמר, אבל הזיהוי נכשל. אפשר לנסות שוב מכפתור נתח באמצעות AI ברשימה.');
+ else if(!analyzedCount)msg('appMsg','המסמך נשמר, אבל הזיהוי נכשל. אפשר לנסות שוב מכפתור זהה ואשר ברשימה.');
 }
 async function saveInvoice(e){
  e.preventDefault();$('saveBtn').disabled=true;msg('appMsg','');
